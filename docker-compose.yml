@@ -1,21 +1,26 @@
-version: "3"
-
 services:
-
-  frontend:
-    build: ./frontend
-
-    ports:
-      - "5173:5173"
-
-    depends_on:
-      - backend
-
   backend:
-    build: ./backend
-
+    build:
+      context: ./backend
+      dockerfile: dockerfile
+    container_name: cloudnest-backend
     ports:
       - "5000:5000"
-
+    env_file:
+      - ./backend/.env
     volumes:
       - ./backend/uploads:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: dockerfile
+    container_name: cloudnest-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: "http://13.232.39.108:5000"
+    depends_on:
+      - backend
+    restart: unless-stopped
