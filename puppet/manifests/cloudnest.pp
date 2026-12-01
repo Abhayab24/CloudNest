@@ -68,10 +68,23 @@ file { '/etc/nagios4/conf.d/cloudnest.cfg':
   notify  => Service['nagios4'],
 }
 
+file { '/etc/apache2/conf-available/nagios4-cgi.conf':
+  ensure  => file,
+  source  => '/home/ubuntu/CloudNest/nagios/nagios4-cgi.conf',
+  owner   => 'root',
+  group   => 'root',
+  mode    => '0644',
+  require => Package['nagios4'],
+  notify  => Service['apache2'],
+}
+
 service { 'apache2':
   ensure  => running,
   enable  => true,
-  require => Package['nagios4'],
+  require => [
+    Package['nagios4'],
+    File['/etc/apache2/conf-available/nagios4-cgi.conf'],
+  ],
 }
 
 service { 'nagios4':
