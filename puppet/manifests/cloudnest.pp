@@ -47,3 +47,39 @@ service { 'cloudnest':
   enable    => true,
   require   => File['/etc/systemd/system/cloudnest.service'],
 }
+
+# Nagios4 monitoring setup for CloudNest
+package { 'nagios4':
+  ensure => installed,
+}
+
+package { 'monitoring-plugins':
+  ensure  => installed,
+  require => Package['nagios4'],
+}
+
+file { '/etc/nagios4/conf.d/cloudnest.cfg':
+  ensure  => file,
+  source  => '/home/ubuntu/CloudNest/nagios/cloudnest.cfg',
+  owner   => 'root',
+  group   => 'root',
+  mode    => '0644',
+  require => Package['nagios4'],
+  notify  => Service['nagios4'],
+}
+
+service { 'apache2':
+  ensure  => running,
+  enable  => true,
+  require => Package['nagios4'],
+}
+
+service { 'nagios4':
+  ensure  => running,
+  enable  => true,
+  require => [
+    Package['nagios4'],
+    Package['monitoring-plugins'],
+    File['/etc/nagios4/conf.d/cloudnest.cfg'],
+  ],
+}
