@@ -1,124 +1,159 @@
 # 🎮 CloudNest
 
-Cloud File Sharing Platform built using MERN Stack and DevOps tools.
+Cloud File Sharing Platform built with the **MERN Stack** and automated with a complete **DevOps toolchain** (**Terraform**, **Docker & Docker Compose**, **Puppet**, **Nagios4**, **Jenkins**, and **GitHub**).
 
 ---
 
-# 🚀 Project Overview
+## 🚀 Project Overview
 
-CloudNest is a secure cloud file sharing platform where users can:
+CloudNest is a cloud file sharing platform where users can:
 
-- Register and Login
-- Upload Files
-- Download Files
-- Delete Files
-- Set files as Public or Private
-- View files uploaded by different users
+- Register and log in with JWT authentication
+- Upload files with `public` or `private` visibility
+- View all public files and their own private files in a Minecraft-inspired dashboard
+- Download authorized files securely
+- Delete files they own
 
-The project also demonstrates DevOps concepts using Docker, Docker Compose, Jenkins, GitHub, and MongoDB Atlas.
-
----
-
-# ✨ Features
-
-## 🔐 Authentication
-- User Registration
-- User Login
-- JWT Authentication
-
-## 📁 File Management
-- Upload Files
-- Download Files
-- Delete Files
-
-## 🌍 Visibility System
-- Public Files → visible to everyone
-- Private Files → visible only to owner
-
-## 👤 User-based Storage
-- Every user has their own files
-- Dashboard shows:
-  - file name
-  - visibility
-  - uploaded by
-
-## 🎮 Minecraft Inspired UI
-- Retro block-style UI
-- Pixel-like buttons
-- Pixel-themed dashboard
+The infrastructure is provisioned on **AWS EC2 (Ubuntu 24.04 LTS)** using **Terraform**, containerized with **Docker Compose**, managed and kept running via **Puppet + systemd**, monitored with **Nagios4**, and built/deployed with **Jenkins**.
 
 ---
 
-# 🛠️ Tech Stack
+## ✨ Features
 
-## Frontend
-- React.js
-- Tailwind CSS
-- React Router DOM
+### 🔐 Authentication & Authorization
+- User registration and login with `bcryptjs` password hashing
+- Stateless JWT authentication (`Authorization` header and download query token)
+- Owner-based access control for private downloads and file deletion
 
-## Backend
-- Node.js
-- Express.js
-- MongoDB Atlas
-- JWT
-- Multer
+### 📁 File Management & Visibility
+- File uploads handled via `multer` (`backend/uploads/`)
+- **Public Files** → visible and downloadable by all authenticated users
+- **Private Files** → visible and downloadable only by the file owner
+- Dashboard displays file name, visibility, and uploader username
 
-## DevOps Tools
-- Docker
-- Docker Compose
-- Jenkins
-- GitHub
+### 🎮 Minecraft-Inspired UI
+- Retro block-style layout built with React and Tailwind CSS
+- Pixel-styled controls and inventory-style file dashboard
 
 ---
 
-# 📂 Folder Structure
+## 🛠️ Tech Stack
 
-```bash
+### Frontend
+- React 19 (`react`, `react-dom`)
+- React Router DOM 7 (`react-router-dom`)
+- Tailwind CSS 4 (`@tailwindcss/vite`)
+- Vite 8 (`vite`)
+
+### Backend
+- Node.js 22 & Express 5 (`express`)
+- MongoDB Atlas (`mongoose`)
+- JSON Web Tokens (`jsonwebtoken`)
+- Password Hashing (`bcryptjs`)
+- File Uploads (`multer`)
+
+### DevOps & Infrastructure
+- **Terraform** (`>= 1.5.0`, AWS provider `~> 6.0`) — Provisions EC2 instance, key pair, and security group
+- **Docker & Docker Compose** — Containerizes frontend (`:5173`) and backend (`:5000`) with persistent upload volume
+- **Puppet 8** — Manages Docker, `cloudnest.service` systemd unit, Nagios4, and Apache2 configuration
+- **Nagios4 & Monitoring Plugins** — Health monitoring for Frontend (`:5173`) and Backend (`:5000`) over Apache (`:80`)
+- **Jenkins** — CI/CD pipeline for pulling, building, and restarting Docker containers
+
+---
+
+## 📂 Folder Structure
+
+```text
 CloudNest/
-│
 ├── backend/
 │   ├── middleware/
+│   │   └── authMiddleware.js
 │   ├── models/
-│   ├── uploads/
-│   ├── Dockerfile
+│   │   ├── File.js
+│   │   └── User.js
+│   ├── .dockerignore
+│   ├── dockerfile
 │   ├── package.json
-│   ├── .env
 │   └── server.js
-│
 ├── frontend/
+│   ├── public/
 │   ├── src/
-│   ├── Dockerfile
+│   │   ├── pages/
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── Login.jsx
+│   │   │   └── Register.jsx
+│   │   └── App.jsx
+│   ├── .dockerignore
+│   ├── .env.production
+│   ├── dockerfile
 │   ├── package.json
 │   └── vite.config.js
-│
+├── jenkins/
+│   └── JenkinsFile
+├── nagios/
+│   ├── cloudnest.cfg
+│   └── nagios4-cgi.conf
+├── puppet/
+│   └── manifests/
+│       └── cloudnest.pp
+├── terraform/
+│   ├── main.tf
+│   ├── outputs.tf
+│   ├── terraform.tf
+│   └── variables.tf
 ├── docker-compose.yml
-├── Jenkinsfile
-└── README.md
+├── README.md
+└── REPORT.md
 ```
 
 ---
 
-# ⚙️ Environment Variables
+## 🔌 Backend API Endpoints
 
-Create `.env` inside backend folder.
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/register` | Public | Register a new user (`username`, `email`, `password`) |
+| `POST` | `/login` | Public | Authenticate user and return JWT + user object |
+| `POST` | `/upload` | JWT Header | Upload a file (`file`, `visibility`: `public` \| `private`) |
+| `GET` | `/files` | JWT Header | List all `public` files and the user's `private` files |
+| `GET` | `/download/:filename?token=...` | JWT Query | Download a file if public or owned by the requester |
+| `DELETE` | `/delete/:filename` | JWT Header | Delete a file from disk and MongoDB (owner only) |
+
+---
+
+## ⚙️ Environment Variables
+
+Create `backend/.env` before starting the backend or Docker Compose:
 
 ```env
 MONGO_URI=your_mongodb_connection_string
-
 JWT_SECRET=your_secret_key
+PORT=5000
+```
+
+Frontend production API URL is configured in [frontend/.env.production](frontend/.env.production) and [docker-compose.yml](docker-compose.yml):
+
+```env
+VITE_API_URL=http://13.232.39.108:5000
 ```
 
 ---
 
-# 🐳 Docker Setup
+## 🐳 Docker Setup
 
-## Build and Run
+Build and start containers in the background:
 
 ```bash
-docker compose up --build
+docker compose up -d --build
 ```
 
-## Stop Containers
+Check running containers:
+
+```bash
+docker compose ps
+```
+
+Stop containers:
 
 ```bash
 docker compose down
@@ -126,122 +161,80 @@ docker compose down
 
 ---
 
-# 🔄 Jenkins CI/CD Pipeline
+## ☁️ Terraform Infrastructure Setup
 
-Jenkins is used for deployment automation.
+Provisions an AWS EC2 `t3.micro` Ubuntu 24.04 LTS instance in `ap-south-1` with ports `22`, `80`, `443`, `5000`, and `5173` open:
 
-The Jenkins pipeline performs:
+```bash
+cd terraform
+terraform init
+terraform plan
+terraform apply
+terraform output
+```
 
-1. Clone Repository from GitHub
-2. Build Docker Containers
-3. Run Containers using Docker Compose
+> **Note:** [terraform/main.tf](terraform/main.tf) includes `lifecycle { ignore_changes = [ami] }` so future `terraform apply` runs do not replace the running EC2 instance when newer Ubuntu AMIs are published.
 
-Example Jenkins Pipeline:
+---
 
-```groovy
-pipeline {
+## 🤖 Puppet Configuration Management
 
-    agent any
+[puppet/manifests/cloudnest.pp](puppet/manifests/cloudnest.pp) configures the EC2 host:
 
-    stages {
+- Installs and enables `docker.io` and `docker-compose-v2`
+- Creates `/etc/systemd/system/cloudnest.service` to start/stop `docker compose` automatically on boot
+- Installs `nagios4` and `monitoring-plugins`
+- Deploys [nagios/cloudnest.cfg](nagios/cloudnest.cfg) to `/etc/nagios4/conf.d/cloudnest.cfg`
+- Deploys [nagios/nagios4-cgi.conf](nagios/nagios4-cgi.conf) to `/etc/apache2/conf-available/nagios4-cgi.conf`
+- Ensures `apache2` and `nagios4` services stay running and enabled
 
-        stage('Clone Repository') {
+Apply on the EC2 server:
 
-            steps {
-                git 'YOUR_GITHUB_REPOSITORY_URL'
-            }
-        }
-
-        stage('Build Containers') {
-
-            steps {
-                sh 'docker compose build'
-            }
-        }
-
-        stage('Run Containers') {
-
-            steps {
-                sh 'docker compose up -d'
-            }
-        }
-    }
-}
+```bash
+sudo /opt/puppetlabs/bin/puppet apply /home/ubuntu/CloudNest/puppet/manifests/cloudnest.pp
 ```
 
 ---
 
-# 🌐 Application URLs
+## 📊 Nagios4 Monitoring
 
-Frontend:
+Nagios4 runs behind Apache2 on port `80` and monitors:
 
-```bash
-http://localhost:5173
-```
+- **CloudNest Frontend:** `check_http!-p 5173`
+- **CloudNest Backend:** `check_tcp!5000`
 
-Backend:
-
-```bash
-http://localhost:5000
-```
-
----
-
-# 🔐 Authentication Flow
+Dashboard URL on EC2:
 
 ```text
-Register
-   ↓
-Login
-   ↓
-JWT Token Generated
-   ↓
-Dashboard Access
+http://13.232.39.108/nagios4/
 ```
 
----
-
-# 📁 File Access Logic
-
-## Public Files
-- Accessible by all users
-
-## Private Files
-- Accessible only by owner
+*(External commands via `cmd.cgi` remain protected with Digest authentication `Require valid-user`.)*
 
 ---
 
-# 🎮 UI Theme
+## 🔄 Jenkins CI/CD Pipeline
 
-CloudNest uses a Minecraft-inspired design:
-- block-based layout
-- retro gaming feel
-- pixel-like buttons
-- inventory-style dashboard
+The pipeline in [jenkins/JenkinsFile](jenkins/JenkinsFile) automates:
 
----
-
-# 🚀 Future Improvements
-
-- Kubernetes Deployment
-- AWS EC2 Deployment
-- GitHub Webhooks
-- Automatic Jenkins Trigger
-- File Sharing Links
-- Search Functionality
-- Drag & Drop Upload
+1. **Clone Repository** (`main` branch from GitHub)
+2. **Stop Old Containers** (`docker compose down`)
+3. **Build Containers** (`docker compose build --no-cache`)
+4. **Run Containers** (`docker compose up -d`)
 
 ---
 
-# 👨‍💻 Author
+## 🌐 Application URLs
 
-Kumar Abhay Partap Singh
+- **EC2 Frontend:** `http://13.232.39.108:5173`
+- **EC2 Backend:** `http://13.232.39.108:5000`
+- **EC2 Nagios4 Dashboard:** `http://13.232.39.108/nagios4/`
+- **Local Frontend:** `http://localhost:5173`
+- **Local Backend:** `http://localhost:5000`
+- **Netlify Frontend:** `https://cloudnest1.netlify.app/`
 
 ---
 
-# ⭐ GitHub
+## 👨‍💻 Author
 
-If you like this project, give it a star ⭐
-
-
-This app will run by clicking on this link: https://cloudnest1.netlify.app/
+**Kumar Abhay Partap Singh**
