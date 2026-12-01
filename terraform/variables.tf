@@ -12,9 +12,9 @@ variable "instance_type" {
 }
 
 variable "ssh_allowed_cidr" {
-  description = "Your public IP allowed to SSH"
+  description = "CIDR block allowed to SSH (set to <your-ip>/32 to restrict to a single IP)"
   type        = string
-  default     = "117.251.86.146/32"
+  default     = "0.0.0.0/0"
 }
 
 variable "public_key_path" {

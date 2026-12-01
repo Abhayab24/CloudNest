@@ -49,9 +49,9 @@ resource "aws_security_group" "cloudnest" {
   description = "Security group for CloudNest EC2"
   vpc_id      = data.aws_vpc.default.id
 
-  # SSH - only your IP
+  # SSH
   ingress {
-    description = "SSH from my computer"
+    description = "SSH access"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -72,6 +72,24 @@ resource "aws_security_group" "cloudnest" {
     description = "HTTPS traffic"
     from_port   = 443
     to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # CloudNest Backend
+  ingress {
+    description = "CloudNest Backend"
+    from_port   = 5000
+    to_port     = 5000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  # CloudNest Frontend
+  ingress {
+    description = "CloudNest Frontend"
+    from_port   = 5173
+    to_port     = 5173
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
@@ -100,6 +118,10 @@ resource "aws_instance" "cloudnest" {
   root_block_device {
     volume_size = 12
     volume_type = "gp3"
+  }
+
+  lifecycle {
+    ignore_changes = [ami]
   }
 
   tags = {
